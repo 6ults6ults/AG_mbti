@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>聖誕命定小屋測驗</title>
+    
+    <meta property="og:title" content="聖誕命定小屋測驗">
+    <meta property="og:description" content="輸入你的 MBTI，測驗你適合住在哪種聖誕風格的房子裡">
+    <meta property="og:image" content="house.png">
+    <meta property="og:type" content="website">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            /* 聖誕風格配色 */
+            --c-bg: #FDF6F5;       
+            --c-primary: #BA352B;  
+            --c-secondary: #287D3C;
+            --c-accent: #317E8E;   
+            --c-pink: #D16455;     
+            
+            --c-light: #E8E8E8;    
+            --c-text: #2C3E50;     
+            --c-white: #ffffff;
+        }
+
+        * { box-sizing: border-box; user-select: none; }
+        
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--c-bg);
+            font-family: 'Noto Sans TC', sans-serif;
+            color: var(--c-text);
+            display: flex; justify-content: center;
+            min-height: 100vh; overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%; max-width: 480px;
+            padding: 2rem 1.5rem;
+            display: flex; flex-direction: column;
+            align-items: center; position: relative;
+            transition: padding 0.3s ease;
+        }
+        
+        .container.result-mode {
+            padding-top: 23px;
+        }
+
+        h1 {
+            color: var(--c-primary);
+            text-align: center;
+            font-size: 1.5rem; margin: 0.75rem 0 1rem;
+            line-height: 1.4; 
+            text-shadow: 1px 1px 0px rgba(255,255,255,0.5);
+        }
+
+        .cover-image-wrap {
+            width: 100%; display: flex; justify-content: center;
+            margin-bottom: 0.2rem; 
+        }
+
+        .cover-image {
+            width: 100%; height: auto;
+            border-radius: 12px; box-shadow: 5px 5px 15px rgba(0,0,0,0.1);
+            object-fit: cover;
+        }
+
+        /* --- 選項區 --- */
+        .quiz-section {
+            width: 100%; display: flex; flex-direction: column;
+            gap: 0.5rem; transition: opacity 0.5s;
+        }
+        .options-grid {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 12px; width: 100%; margin-bottom: 0.5rem;
+        }
+        .toggle-group {
+            display: flex; justify-content: space-between;
+            background: var(--c-white); border-radius: 50px;
+            padding: 4px; 
+            border: 1px solid #ddd;
+            width: 100%;
+        }
+        .toggle-btn {
+            flex: 1; border: none; background: transparent;
+            padding: 10px 0; border-radius: 50px;
+            font-family: 'Noto Sans TC', sans-serif;
+            font-weight: bold; font-size: 1.1rem;
+            color: #999; cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .toggle-btn.active {
+            background-color: var(--c-secondary); 
+            color: var(--c-white);
+            box-shadow: 0 4px 6px rgba(40, 125, 60, 0.3);
+            transform: scale(1.02);
+        }
+        .submit-btn {
+            margin-top: 0.5rem; 
+            background-color: var(--c-primary); 
+            color: #fff; border: none; padding: 15px;
+            border-radius: 15px; font-size: 1.2rem;
+            font-family: 'Noto Sans TC', sans-serif;
+            font-weight: bold; cursor: pointer;
+            box-shadow: 0 4px 0px #8B2320;
+            transition: transform 0.1s; width: 100%;
+        }
+        .submit-btn:active {
+            transform: translate(0, 4px);
+            box-shadow: none;
+        }
+
+        /* --- Loading --- */
+        .loading-section {
+            display: none; flex-direction: column;
+            align-items: center; justify-content: center;
+            height: 70vh;
+        }
+        .loading-image {
+            width: 120px; height: auto;
+            animation: breathe 1.5s infinite ease-in-out;
+        }
+        @keyframes breathe {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+        .loading-text {
+            margin-top: 2rem; color: var(--c-primary);
+            font-size: 1.1rem; letter-spacing: 2px;
+            animation: pulse 1.5s infinite;
+            font-weight: bold;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        /* --- Result --- */
+        .result-section {
+            display: none; flex-direction: column;
+            align-items: center; width: 100%;
+            animation: fadeIn 1s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-card {
+            width: 260px;
+            height: auto;
+            margin-bottom: 0; 
+            box-shadow: 10px 10px 25px rgba(49, 126, 142, 0.2); 
+            border-radius: 12px; 
+            overflow: hidden;
+            background: #fff; position: relative;
+        }
+
+        #resultCanvas { display: none; }
+        
+        #resultImage {
+            width: 100%; 
+            height: auto; 
+            display: block;
+            -webkit-user-select: none; -webkit-touch-callout: default;
+        }
+
+        /* 需求4：上方 padding 改為 20，並調整 margin 讓文字在高度中間 */
+        .hint-text {
+            font-size: 0.85rem; color: var(--c-text);
+            margin: 0;          /* 移除原本的 margin */
+            padding-top: 20px;  /* 增加上方間距 */
+            padding-bottom: 20px; /* 增加下方間距，達到垂直置中平衡 */
+            opacity: 0.8;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .action-buttons { display: flex; gap: 1rem; width: 100%; }
+        .action-btn {
+            flex: 1; padding: 12px; border-radius: 10px;
+            border: 2px solid var(--c-accent); 
+            background: transparent;
+            color: var(--c-accent); font-weight: bold; cursor: pointer;
+            font-family: 'Noto Sans TC', sans-serif; transition: all 0.2s;
+        }
+        .action-btn.share { 
+            background: var(--c-accent); 
+            color: var(--c-white); 
+        }
+        .action-btn:active { transform: scale(0.98); }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="quiz-section" id="quizSection">
+        <div class="cover-image-wrap">
+            <img src="house.png" alt="Christmas House Quiz" class="cover-image">
+        </div>
+        <h1>輸入你的 MBTI<br>測驗你適合住在哪種房子裡</h1>
+        
+        <div class="options-grid">
+            <div class="toggle-group" data-type="IE">
+                <button class="toggle-btn" onclick="selectOption('IE', 'I')">I</button>
+                <button class="toggle-btn" onclick="selectOption('IE', 'E')">E</button>
+            </div>
+            <div class="toggle-group" data-type="NS">
+                <button class="toggle-btn" onclick="selectOption('NS', 'N')">N</button>
+                <button class="toggle-btn" onclick="selectOption('NS', 'S')">S</button>
+            </div>
+            <div class="toggle-group" data-type="FT">
+                <button class="toggle-btn" onclick="selectOption('FT', 'F')">F</button>
+                <button class="toggle-btn" onclick="selectOption('FT', 'T')">T</button>
+            </div>
+            <div class="toggle-group" data-type="PJ">
+                <button class="toggle-btn" onclick="selectOption('PJ', 'P')">P</button>
+                <button class="toggle-btn" onclick="selectOption('PJ', 'J')">J</button>
+            </div>
+        </div>
+        <button class="submit-btn" onclick="submitQuiz()">送出測驗</button>
+    </div>
+
+    <div class="loading-section" id="loadingSection">
+        <img src="house.png" alt="Loading" class="loading-image">
+        <p class="loading-text">正在為您搭建專屬小屋...</p>
+    </div>
+
+    <div class="result-section" id="resultSection">
+        <div class="result-card">
+            <canvas id="resultCanvas"></canvas>
+            <img id="resultImage" alt="Result Cover" />
+        </div>
+
+        <p class="hint-text">↑ 長按圖片即可儲存 ↑<br>分享到 IG @alleyguide 跟他分享你的耶誕小屋</p>
+
+        <div class="action-buttons">
+            <button class="action-btn" onclick="resetQuiz()">重新測驗</button>
+            <button class="action-btn share" onclick="handleShare()">分享結果</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const userSelection = { IE: null, NS: null, FT: null, PJ: null };
+    
+    const colors = {
+        bg: ['#FDF6F5', '#F0F5F9', '#F4F9F4'], 
+        shapes: ['#BA352B', '#D16455', '#317E8E', '#287D3C'] 
+    };
+
+    const resultMap = {
+        'INTJ': { 
+            house: '雪境燈塔小屋', 
+            image: 'convert_intj.jpg', 
+            displayText: '遺世獨立的 雪境燈塔' 
+        }, 
+        // 需求2 & 3：更新 ENTP 資料
+        'ENTP': { 
+            house: '適合揪朋友開趴獨棟豪宅', 
+            image: 'entp.jpg' 
+        },
+        
+        'INFJ': { house: '森林秘境樹屋' }, 
+        'INFP': { house: '童話精靈蘑菇屋' }, 
+        'ISTP': { house: '極地玻璃冰屋' }, 
+        'ISFP': { house: '溫馨手作木工坊' }, 
+        'ISTJ': { house: '經典紅磚壁爐屋' }, 
+        'ISFJ': { house: '暖心熱可可小舖' },
+        'INTP': { house: '雲端閣樓觀星站' }, 
+        'ESTP': { house: '滑雪場度假別墅' }, 
+        'ESTJ': { house: '聖誕老人行政公館' },
+        'ENTJ': { house: '奢華山頂城堡' }, 
+        'ESFJ': { house: '熱鬧薑餅屋' },
+        'ENFJ': { house: '馴鹿莊園大宅' }, 
+        'ESFP': { house: '霓虹派對玻璃屋' }
+    };
+
+    function selectOption(group, value) {
+        userSelection[group] = value;
+        const groupEl = document.querySelector(`.toggle-group[data-type="${group}"]`);
+        const btns = groupEl.querySelectorAll('.toggle-btn');
+        btns.forEach(btn => {
+            btn.classList.toggle('active', btn.innerText === value);
+        });
+    }
+
+    function submitQuiz() {
+        if (!userSelection.IE || !userSelection.NS || !userSelection.FT || !userSelection.PJ) {
+            alert("請先完成所有 MBTI 選項喔！"); return;
+        }
+        document.getElementById('quizSection').style.display = 'none';
+        document.getElementById('loadingSection').style.display = 'flex';
+        
+        document.querySelector('.container').classList.add('result-mode');
+        
+        const mbtiResult = `${userSelection.IE}${userSelection.NS}${userSelection.FT}${userSelection.PJ}`;
+        const resultData = resultMap[mbtiResult] || { house: '溫馨聖誕小木屋' };
+
+        generateResultImage(mbtiResult, resultData, () => {
+             setTimeout(() => {
+                document.getElementById('loadingSection').style.display = 'none';
+                document.getElementById('resultSection').style.display = 'flex';
+            }, 2000);
+        });
+    }
+
+    function generateResultImage(mbti, resultData, callback) {
+        const canvas = document.getElementById('resultCanvas');
+        const ctx = canvas.getContext('2d');
+        const imgOutput = document.getElementById('resultImage');
+
+        const canvasWidth = 600;
+        const headerHeight = 130; 
+        const imageAreaHeight = 600; 
+        
+        canvas.width = canvasWidth;
+        canvas.height = headerHeight + imageAreaHeight;
+
+        // 1. 背景
+        ctx.fillStyle = '#ffffff'; 
+        ctx.fillRect(0, 0, canvasWidth, headerHeight);
+
+        // 2. 文字
+        ctx.textAlign = 'center';
+        
+        // 標題 (聖誕紅)
+        ctx.fillStyle = '#BA352B'; 
+        ctx.font = 'bold 32px "Noto Sans TC", sans-serif';
+        ctx.fillText("適合你的聖誕小屋是", canvasWidth / 2, 40);
+
+        // 房屋名稱
+        const textToShow = resultData.displayText || resultData.house;
+        ctx.fillStyle = '#287D3C'; 
+        
+        let fontSize = 34; 
+        ctx.font = `bold ${fontSize}px "Noto Sans TC", sans-serif`;
+        
+        while (ctx.measureText(textToShow).width > canvasWidth * 0.9 && fontSize > 20) {
+            fontSize -= 2;
+            ctx.font = `bold ${fontSize}px "Noto Sans TC", sans-serif`;
+        }
+        
+        ctx.fillText(textToShow, canvasWidth / 2, 103);
+
+        // 3. 圖片
+        if (resultData.image) {
+            const img = new Image();
+            img.onload = function() {
+                ctx.drawImage(img, 0, headerHeight, canvasWidth, imageAreaHeight);
+                imgOutput.src = canvas.toDataURL('image/jpeg', 0.9);
+                if (callback) callback();
+            };
+            img.onerror = function() {
+                 console.warn("找不到圖片: " + resultData.image);
+                 drawFallbackGraphics(ctx, canvasWidth, imageAreaHeight, headerHeight, mbti);
+                 imgOutput.src = canvas.toDataURL('image/png');
+                 if (callback) callback();
+            }
+            img.src = resultData.image; 
+        } 
+        else {
+            drawFallbackGraphics(ctx, canvasWidth, imageAreaHeight, headerHeight, mbti);
+            imgOutput.src = canvas.toDataURL('image/png');
+            if (callback) callback();
+        }
+    }
+
+    function drawFallbackGraphics(ctx, w, h, offsetY, mbti) {
+        const bgColor = colors.bg[Math.floor(Math.random() * colors.bg.length)];
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, offsetY, w, h);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, offsetY, w, h);
+        ctx.clip();
+
+        for(let i=0; i<8; i++) {
+            ctx.fillStyle = colors.shapes[Math.floor(Math.random() * colors.shapes.length)];
+            ctx.globalAlpha = 0.4;
+            ctx.beginPath();
+            const x = Math.random() * w;
+            const y = offsetY + Math.random() * h;
+            const r = 40 + Math.random() * 100;
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        const cx = w/2;
+        const cy = offsetY + h/2;
+        ctx.strokeStyle = "rgba(255,255,255,0.6)";
+        ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(cx, cy, w*0.4, 0, Math.PI*2); ctx.stroke();
+        
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#BA352B'; 
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 100px "Noto Sans TC", sans-serif';
+        ctx.fillText(mbti, cx, cy + 30);
+        
+        ctx.restore();
+    }
+
+    function resetQuiz() {
+        userSelection.IE = null; userSelection.NS = null;
+        userSelection.FT = null; userSelection.PJ = null;
+        document.querySelectorAll('.toggle-btn').forEach(btn => btn.classList.remove('active'));
+        document.getElementById('resultSection').style.display = 'none';
+        document.getElementById('quizSection').style.display = 'flex';
+        document.querySelector('.container').classList.remove('result-mode');
+    }
+
+    async function handleShare() {
+        const canvas = document.getElementById('resultCanvas');
+        if (navigator.canShare && navigator.share) {
+            try {
+                canvas.toBlob(async (blob) => {
+                    const file = new File([blob], "christmas_house_result.png", { type: "image/png" });
+                    const shareData = {
+                        text: '測測看你適合住在哪種聖誕風格的房子裡？ #聖誕小屋測驗',
+                        files: [file]
+                    };
+                    await navigator.share(shareData);
+                }, 'image/png');
+            } catch (err) {
+                console.log("Share failed or canceled:", err);
+                alert("您的瀏覽器不支援直接分享圖片。\n\n請長按上方的圖片儲存到手機相簿，再手動打開 Instagram 分享喔！");
+            }
+        } else {
+            alert("請長按上方的圖片儲存到手機相簿，再手動打開 Instagram 分享喔！");
+        }
+    }
+</script>
+</body>
+</html>
